@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -21,6 +22,7 @@ import {
 } from "@/app/(app)/matches/actions";
 
 import { CopyButton } from "@/components/copy-button";
+import { KeywordChip, KeywordToggle } from "@/components/resume/keyword-chips";
 import { TailorResumeButton } from "@/components/resume/tailor-button";
 import { FitGauge } from "@/components/fit-gauge";
 import { TierChip } from "@/components/tier-chip";
@@ -30,8 +32,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * The match drawer (PRD §10.3). Everything the score is made of, in the order you
- * actually read it: the gauge, why you, the strengths this role rewards, the
- * five-dimension breakdown, the reasoning, the red flags, then the posting.
+ * actually read it: the gauge, why you, the posting's keywords against your resume, the
+ * strengths this role rewards, the five-dimension breakdown, the reasoning, the red
+ * flags, then the posting.
  *
  * This is the one place in the app that carries a real shadow (§10.1) — earned,
  * because it floats above the console rather than sitting in it.
@@ -121,6 +124,11 @@ function DrawerBody({
   // The draft the drawer just generated, shown inline. Reset when a different match opens
   // because `MatchDrawer` keys the body on the match, so this mounts fresh each time.
   const [draft, setDraft] = useState<{ subject: string; body: string } | null>(null);
+  // Missing keywords you've ticked as ones you have — handed to "Tailor resume" so the
+  // first generation already uses them. Per match, for the same reason as `draft`.
+  const [picked, setPicked] = useState<string[]>([]);
+  const togglePick = (term: string) =>
+    setPicked((prev) => (prev.includes(term) ? prev.filter((t) => t !== term) : [...prev, term]));
 
   return (
     <>
@@ -180,6 +188,13 @@ function DrawerBody({
               <SectionLabel>Why you</SectionLabel>
               <p className="mt-2 text-[0.9375rem] leading-relaxed text-pretty">{match.whyYou}</p>
             </section>
+
+            <KeywordsSection
+              keywords={match.keywords}
+              picked={picked}
+              onToggle={togglePick}
+              canTailor={resumeReady && !match.closed}
+            />
 
         {rewarded.length > 0 && (
           <section>
@@ -265,6 +280,7 @@ function DrawerBody({
               jobId={match.jobId}
               resumeId={match.resumeId ?? null}
               resumeReady={resumeReady}
+              terms={picked}
             />
 
             <p className="text-muted-foreground text-xs">
@@ -372,6 +388,103 @@ function DraftReady({
   );
 }
 
+/**
+ * The posting's technical keywords against your resume — before you tailor, so you can
+ * tick the ones you genuinely have and the first generation uses them. Lexicon-only
+ * (`lexiconCoverage`): free, instant, no model call to open a drawer. The posting's
+ * softer asks (domain, ways of working) appear after tailoring, on the resume itself.
+ */
+function KeywordsSection({
+  keywords,
+  picked,
+  onToggle,
+  canTailor,
+}: {
+  keywords: MatchRow["keywords"];
+  picked: string[];
+  onToggle: (term: string) => void;
+  /** A resume on file and an open role — otherwise there's nothing to tick towards. */
+  canTailor: boolean;
+}) {
+  // Not attached on this page — say nothing rather than something wrong.
+  if (keywords === undefined) return null;
+
+  if (keywords === null) {
+    return (
+      <section>
+        <SectionLabel>Keywords</SectionLabel>
+        <p className="text-muted-foreground mt-2 text-sm text-pretty">
+          <Link href="/profile#resume" className="text-primary-ink hover:underline">
+            Add your resume
+          </Link>{" "}
+          to see which of this posting&rsquo;s keywords you already have.
+        </p>
+      </section>
+    );
+  }
+
+  if (keywords.total === 0) {
+    return (
+      <section>
+        <SectionLabel>Keywords</SectionLabel>
+        <p className="text-muted-foreground mt-2 text-sm">No technical keywords recognised in this posting.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section>
+      <div className="flex items-baseline justify-between gap-3">
+        <SectionLabel>Keywords</SectionLabel>
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {keywords.matched} of {keywords.total} on your resume
+        </span>
+      </div>
+
+      {keywords.missing.length > 0 && (
+        <div className="mt-3">
+          <h4 className="text-muted-foreground mb-2 text-xs font-medium">Not on your resume</h4>
+          <ul className="flex flex-wrap gap-1.5">
+            {keywords.missing.map((term) => (
+              <li key={term}>
+                {canTailor ? (
+                  <KeywordToggle
+                    term={term}
+                    checked={picked.includes(term)}
+                    onChange={() => onToggle(term)}
+                    hint="Tick if you've genuinely used it"
+                  />
+                ) : (
+                  <KeywordChip term={term} tone="missing" hint="Not on your resume" />
+                )}
+              </li>
+            ))}
+          </ul>
+          {canTailor && (
+            <p className="text-muted-foreground mt-2 text-xs text-pretty">
+              Tick the ones you&rsquo;ve genuinely used, then Tailor resume. They&rsquo;re added to your
+              resume&rsquo;s skills — never written into a job you held.
+            </p>
+          )}
+        </div>
+      )}
+
+      {keywords.have.length > 0 && (
+        <div className="mt-3">
+          <h4 className="text-muted-foreground mb-2 text-xs font-medium">You have</h4>
+          <ul className="flex flex-wrap gap-1.5">
+            {keywords.have.map((term) => (
+              <li key={term}>
+                <KeywordChip term={term} tone="have" hint="On your resume" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return <h3 className="text-muted-foreground text-sm font-medium">{children}</h3>;
 }
@@ -406,6 +519,7 @@ function DrawerActions({
   jobId,
   resumeId,
   resumeReady,
+  terms,
   onAction,
 }: {
   matchId: string;
@@ -417,6 +531,7 @@ function DrawerActions({
   jobId: string;
   resumeId: string | null;
   resumeReady: boolean;
+  terms: string[];
   onAction?: (kind: "applied" | "dismissed") => void;
 }) {
   const [pending, startTransition] = useTransition();
@@ -479,7 +594,7 @@ function DrawerActions({
       </a>
 
       {/* Tailor before you apply: the posting's keywords, your experience. */}
-      <TailorResumeButton jobId={jobId} resumeId={resumeId} ready={resumeReady} />
+      <TailorResumeButton jobId={jobId} resumeId={resumeId} ready={resumeReady} terms={terms} />
 
       {/* Only when the posting gives you someone to email. */}
       {contactEmail && (

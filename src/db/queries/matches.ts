@@ -13,6 +13,7 @@ import { isStale, relativeAge } from "@/lib/age";
 import { extractContact } from "@/lib/contact";
 import { htmlToText } from "@/lib/html";
 import { clampPage, offsetOf, paginated, type PageParams, type Paginated } from "@/lib/pagination";
+import type { LexiconCoverage } from "@/lib/resume/keywords";
 import { MIN_FOR_RANK, TIER_SHARES, type FitTier } from "@/lib/scoring";
 
 export type MatchWithJob = Match & { job: Job };
@@ -121,8 +122,8 @@ export type MatchRow = {
    * not attached; `null` means attached and there is none.
    */
   resumeId?: string | null;
-  /** Technical keywords in this posting that your resume can claim. Null with no resume on file. */
-  keywords?: { matched: number; total: number; missing: string[] } | null;
+  /** Technical keywords in this posting, and which your resume can claim. Null with no resume on file. */
+  keywords?: LexiconCoverage | null;
 };
 
 /** Generous enough to read in the drawer; the original is always one link away. */

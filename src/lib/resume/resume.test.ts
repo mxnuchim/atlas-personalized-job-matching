@@ -105,7 +105,18 @@ describe("lexiconCoverage", () => {
       claimable,
     );
     // Kubernetes (k8s), Terraform, IaC (implied by Terraform), AWS — not Rust.
-    expect(result).toEqual({ matched: 4, total: 5, missing: ["Rust"] });
+    expect(result).toMatchObject({ matched: 4, total: 5, missing: ["Rust"] });
+    expect(result.have).toHaveLength(4);
+    expect(result.have).not.toContain("Rust");
+  });
+
+  it("moves a keyword to 'have' once you confirm it — what the drawer's ticks feed", () => {
+    const jd = "We use Kubernetes and Rust.";
+    expect(lexiconCoverage(jd, resumeTerms(master)).missing).toEqual(["Rust"]);
+    const confirmed = { ...master, confirmedSkills: [...master.confirmedSkills, "Rust"] };
+    const after = lexiconCoverage(jd, resumeTerms(confirmed));
+    expect(after.missing).toEqual([]);
+    expect(after.have).toContain("Rust");
   });
 });
 

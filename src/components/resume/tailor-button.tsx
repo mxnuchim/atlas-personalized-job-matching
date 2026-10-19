@@ -22,17 +22,24 @@ const base =
  *  - no resume on file → a link to add one, not a button that fails (the server refuses
  *    too, but the UI shouldn't make you find that out);
  *  - otherwise → tailor, then open the result.
+ *
+ * `terms` are keywords ticked in the drawer's Keywords section. They're saved as skills
+ * you have before the one tailoring call; on an already-tailored role they turn "open"
+ * into "add and re-tailor".
  */
 export function TailorResumeButton({
   jobId,
   resumeId,
   ready,
+  terms = [],
   compact = false,
   className,
 }: {
   jobId: string;
   resumeId: string | null;
   ready: boolean;
+  /** Missing keywords you've ticked as ones you have. */
+  terms?: string[];
   /** Icon-only, for dense rows. */
   compact?: boolean;
   className?: string;
@@ -41,7 +48,7 @@ export function TailorResumeButton({
   const [pending, startTransition] = useTransition();
   const timer = useElapsed();
 
-  if (resumeId) {
+  if (resumeId && terms.length === 0) {
     return (
       <Link
         href={`/resume/${resumeId}`}
@@ -70,16 +77,25 @@ export function TailorResumeButton({
   function tailor() {
     timer.start();
     startTransition(async () => {
-      const result = await generateForJobAction({ jobId });
+      const result = await generateForJobAction({ jobId, terms });
       timer.stop();
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
-      toast.success(result.value.created ? "Resume tailored to this role." : "Opening your tailored resume.");
+      toast.success(
+        result.value.created
+          ? "Resume tailored to this role."
+          : terms.length > 0
+            ? "Added to your skills and re-tailored."
+            : "Opening your tailored resume.",
+      );
       router.push(`/resume/${result.value.id}`);
     });
   }
+
+  const extra = terms.length > 0 ? ` with ${terms.length} more` : "";
+  const idle = resumeId ? `Add ${terms.length} & re-tailor` : `Tailor resume${extra}`;
 
   return (
     <button
@@ -87,16 +103,20 @@ export function TailorResumeButton({
       onClick={tailor}
       disabled={pending}
       aria-busy={pending}
-      title="Tailor your resume to this role (~½¢)"
+      title={
+        terms.length > 0
+          ? `Adds ${terms.join(", ")} to your skills, then tailors (~½¢)`
+          : "Tailor your resume to this role (~½¢)"
+      }
       className={cn(base, "border-border bg-card hover:bg-muted border", compact && "px-2", className)}
     >
       <FileTextIcon className="size-4" />
       {compact ? (
-        <span className="sr-only">{pending ? "Tailoring…" : "Tailor resume"}</span>
+        <span className="sr-only">{pending ? "Tailoring…" : idle}</span>
       ) : pending ? (
         <span className="tabular-nums">Tailoring… {timer.seconds}s</span>
       ) : (
-        "Tailor resume"
+        idle
       )}
     </button>
   );

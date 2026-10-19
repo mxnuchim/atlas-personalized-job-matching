@@ -459,6 +459,15 @@ drawer's quiet `bg-primary/70` bar — magnitude, not verdict; tier colours stay
 The Matches **Keywords** column is lexicon-only (no model call), shown from `xl` up so it never
 squeezes the Role column.
 
+**Pick keywords before you tailor, not after.** The match drawer has a **Keywords** section under
+"Why you": the posting's technical terms split into *Not on your resume* (tickable) and *You have*,
+with "4 of 7 on your resume". Ticked terms ride along with "Tailor resume" (label becomes "Tailor
+resume with 2 more"; on an already-tailored role, "Add 2 & re-tailor") and are saved as confirmed
+skills *before* the single tailoring call — one generation instead of tailor → confirm → re-tailor.
+Lexicon-only like the column, so opening a drawer never costs a model call; the posting's softer
+asks (domain, ways of working) still surface after tailoring in the resume's own keyword panel.
+Both places use the same chips (`resume/keyword-chips.tsx`); only a missing keyword is a control.
+
 **The preview is paper.** The tailored resume renders on a white sheet in both themes, in the PDF's
 own font, greys and section order — the one deliberate exception to theme tokens, because the
 preview should be what you download. Downloads are ATS-first: one column, real text, standard

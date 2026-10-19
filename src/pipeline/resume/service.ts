@@ -143,16 +143,26 @@ async function resolveJd(source: JobSource): Promise<
 /**
  * Tailor a resume for a job (from Atlas) or a pasted description. For a job you've
  * already tailored for, returns that one — no model call, no cost.
+ *
+ * `confirm`: keywords you ticked in the drawer before generating ("I have these"). They
+ * go onto your master as confirmed skills first, so the one tailoring call already uses
+ * them — rather than tailoring, then confirming, then paying to tailor again. For a job
+ * that already has a resume, they re-tailor that one (`confirmSkills`).
  */
 export async function generateResume(
   userId: string,
   source: JobSource,
+  { confirm = [] }: { confirm?: string[] } = {},
 ): Promise<Result<{ id: string; created: boolean }>> {
-  const master = await getCurrentMaster(userId);
+  let master = await getCurrentMaster(userId);
   if (!master) return { ok: false, error: NO_MASTER };
 
   if (source.kind === "job") {
     const existing = await getTailoredForJob(userId, source.jobId);
+    if (existing && confirm.length > 0) {
+      const updated = await confirmSkills(userId, existing.id, confirm);
+      return updated.ok ? { ok: true, value: { id: updated.value.id, created: false } } : updated;
+    }
     if (existing) return { ok: true, value: { id: existing.id, created: false } };
   }
 
@@ -162,6 +172,9 @@ export async function generateResume(
   // Requirements may come from cache; budget for the worst case anyway.
   const cap = await capError(userId, 2);
   if (cap) return { ok: false, error: cap };
+
+  // A free write, and only after the cap check — a refused request changes nothing.
+  master = (await addConfirmedSkills(master, confirm)) ?? master;
 
   try {
     let cost = 0;
@@ -249,17 +262,26 @@ export async function confirmSkills(
   const current = await getCurrentMaster(userId);
   if (!current) return { ok: false, error: NO_MASTER };
 
+  await addConfirmedSkills(current, terms);
+  return regenerateResume(userId, id);
+}
+
+/**
+ * Save confirmed skills as a new master version — a free write. Returns the new master,
+ * or null when every term was already on it (nothing to save).
+ */
+async function addConfirmedSkills(current: MasterResumeRow, terms: string[]): Promise<MasterResumeRow | null> {
   const additions = [...new Set(terms.map(cleanLine).filter(Boolean))]
     .filter((t) => t.length <= 60)
     .filter((t) => !masterHasSkill(current.content, t));
-  if (additions.length === 0) return regenerateResume(userId, id);
+  if (additions.length === 0) return null;
 
   const content: MasterResume = {
     ...current.content,
     confirmedSkills: [...current.content.confirmedSkills, ...additions],
   };
-  await insertMaster({
-    userId,
+  return insertMaster({
+    userId: current.userId,
     sourceText: current.sourceText,
     sourceFileName: current.sourceFileName,
     sourceMime: current.sourceMime,
@@ -267,7 +289,6 @@ export async function confirmSkills(
     warnings: current.warnings,
     model: current.model,
   });
-  return regenerateResume(userId, id);
 }
 
 export async function generateCoverLetter(userId: string, id: string): Promise<Result<TailoredResumeRow>> {

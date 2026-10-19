@@ -2357,3 +2357,29 @@ old Global list — Manuchim 20 picks / 17 companies, Alabi 11; no Moniepoint ro
 `src/app/(app)/today/page.tsx`, `src/components/daily-queue.tsx`, `src/pipeline/run.ts`,
 `.github/workflows/pipeline.yml`, `.env.example`, docs
 
+---
+
+## 2026-10-19 10:04 — Drawer: Keywords section, pick before you tailor
+
+**Context.** Oliver: the job drawer should show the posting's keywords and which you have; and
+adding missing ones only *after* a resume is generated is backwards — tick them first, then generate.
+
+**Action.**
+- `lexiconCoverage` now also returns `have` (in posting order); `MatchRow.keywords` is `LexiconCoverage`.
+- Drawer: **Keywords** section under "Why you" — *Not on your resume* (tickable, when a resume is on
+  file and the role is open) and *You have*, plus "N of M on your resume". No resume → link to Profile.
+- `generateResume(…, { confirm })`: ticked terms are saved as confirmed skills (new master version,
+  free) after the cap check and before the single tailoring call. On a role that already has a
+  resume, they go through `confirmSkills` (add + re-tailor). `confirmSkills` and this share
+  `addConfirmedSkills`. `generateForJobAction` accepts optional `terms` (≤ 40, ≤ 60 chars each).
+- `TailorResumeButton` takes `terms`: "Tailor resume with 2 more" / "Add 2 & re-tailor".
+- Chips extracted to `resume/keyword-chips.tsx`, used by the drawer and the resume's keyword panel.
+
+**Result.** tsc, lint clean; 406 tests (+1, `have` asserted). Verified in the dev preview harness:
+ticking two keywords updates the button to "Tailor resume with 2 more". Cost: one tailoring call
+instead of two when you'd have confirmed gaps afterwards; opening a drawer still costs nothing.
+
+**Files.** `src/lib/resume/keywords.ts`, `src/lib/resume/resume.test.ts`, `src/db/queries/{matches,resumes}.ts`,
+`src/pipeline/resume/service.ts`, `src/app/(app)/resume/actions.ts`, `src/components/match-drawer.tsx`,
+`src/components/resume/{tailor-button,keyword-panel,keyword-chips}.tsx`, docs
+

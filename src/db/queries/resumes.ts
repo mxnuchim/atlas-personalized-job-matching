@@ -11,7 +11,7 @@ import {
   type TailoredResumeRow,
 } from "@/db/schema";
 import { clampPage, offsetOf, paginated, type PageParams, type Paginated } from "@/lib/pagination";
-import { lexiconCoverage, resumeTerms } from "@/lib/resume/keywords";
+import { lexiconCoverage, resumeTerms, type LexiconCoverage } from "@/lib/resume/keywords";
 import type { KeywordReport, MasterResume, Requirements, TailoredResume } from "@/lib/resume/types";
 
 /**
@@ -253,7 +253,7 @@ export async function attachResumeInfo<T extends { jobId: string; description: s
   userId: string,
 ): Promise<{
   ready: boolean;
-  rows: (T & { resumeId: string | null; keywords: { matched: number; total: number; missing: string[] } | null })[];
+  rows: (T & { resumeId: string | null; keywords: LexiconCoverage | null })[];
 }> {
   const [master, ids] = await Promise.all([
     getCurrentMaster(userId),

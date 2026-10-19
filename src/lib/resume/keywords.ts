@@ -165,17 +165,25 @@ export function resumeTerms(master: MasterResume): Set<string> {
   return terms;
 }
 
+export type LexiconCoverage = {
+  matched: number;
+  total: number;
+  /** In the posting and claimable from your resume, in the order the posting names them. */
+  have: string[];
+  /** In the posting, not on your resume. */
+  missing: string[];
+};
+
 /**
- * The free coverage figure for the Matches table: of the technical keywords this posting
- * names, how many your resume can claim. Lexicon-only, so it costs nothing per row.
+ * The free keyword read for a posting — the Matches column and the drawer's Keywords
+ * section: of the technical keywords this posting names, which your resume can claim.
+ * Lexicon-only, so it costs nothing per row and needs no model call before you tailor.
  */
-export function lexiconCoverage(
-  jdText: string,
-  claimable: Set<string>,
-): { matched: number; total: number; missing: string[] } {
+export function lexiconCoverage(jdText: string, claimable: Set<string>): LexiconCoverage {
   const jdTerms = [...findTerms(jdText)];
+  const have = jdTerms.filter((t) => claimable.has(t));
   const missing = jdTerms.filter((t) => !claimable.has(t));
-  return { matched: jdTerms.length - missing.length, total: jdTerms.length, missing };
+  return { matched: have.length, total: jdTerms.length, have, missing };
 }
 
 export type PreCoverage = "covered" | "implied" | "confirmed" | "missing";

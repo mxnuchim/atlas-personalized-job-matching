@@ -74,10 +74,16 @@ export async function generateFromTextAction(input: unknown): Promise<ActionResu
 
 export async function generateForJobAction(input: unknown): Promise<ActionResult<{ id: string; created: boolean }>> {
   const userId = await actingUserId();
-  const parsed = z.object({ jobId: z.uuid() }).safeParse(input);
+  const parsed = z
+    .object({ jobId: z.uuid(), terms: z.array(z.string().max(60)).max(40).optional() })
+    .safeParse(input);
   if (!parsed.success) return INVALID;
 
-  const result = await generateResume(userId, { kind: "job", jobId: parsed.data.jobId });
+  const result = await generateResume(
+    userId,
+    { kind: "job", jobId: parsed.data.jobId },
+    { confirm: parsed.data.terms },
+  );
   if (!result.ok) return result;
   revalidateResumeViews(result.value.id);
   return result;

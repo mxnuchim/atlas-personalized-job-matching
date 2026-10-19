@@ -8,16 +8,15 @@ import { toast } from "sonner";
 import { confirmSkillsAction } from "@/app/(app)/resume/actions";
 import { Button } from "@/components/ui/button";
 import type { KeywordReport, KeywordResult } from "@/lib/resume/types";
-import { cn } from "@/lib/utils";
 
 import { CoverageMeter } from "./coverage-meter";
+import { KeywordChip, KeywordToggle, type ChipTone } from "./keyword-chips";
 import { useElapsed } from "./use-elapsed";
 
 /**
  * Where the resume stands against the posting, and the honest way to close gaps.
  *
- * Status dots reuse the guardrail-readout vocabulary (INTERFACE §10a): satisfied is
- * --tier-strong, caveat is --tier-possible. A missing keyword is never added for you —
+ * Chips are shared with the drawer (`keyword-chips`). A missing keyword is never added for you —
  * you tick the ones you genuinely have, and they go to your resume's skills (never into
  * a role's bullets, which would claim where you used them).
  */
@@ -99,10 +98,10 @@ export function KeywordPanel({ id, report, costLabel }: { id: string; report: Ke
   );
 }
 
-const DOT: Record<KeywordResult["status"], string> = {
-  covered: "bg-tier-strong",
-  unused: "bg-tier-possible",
-  missing: "ring-1 ring-current/40 ring-inset",
+const TONE: Record<KeywordResult["status"], ChipTone> = {
+  covered: "have",
+  unused: "unused",
+  missing: "missing",
 };
 
 const STATUS_HINT: Record<KeywordResult["status"], string> = {
@@ -129,42 +128,26 @@ function KeywordGroup({
     <div>
       <h3 className="text-muted-foreground mb-2 text-xs font-medium">{title}</h3>
       <ul className="flex flex-wrap gap-1.5">
-        {items.map((k) => {
-          const isMissing = k.status === "missing";
-          const chip = (
-            <>
-              <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[k.status])} />
-              <span className={cn(isMissing && "text-muted-foreground")}>{k.term}</span>
-              {k.confirmed ? <span className="text-muted-foreground text-[10px]">· you</span> : null}
-            </>
-          );
-          return (
-            <li key={k.term}>
-              {isMissing ? (
-                <label
-                  title={STATUS_HINT[k.status]}
-                  className={cn(
-                    "focus-within:ring-ring inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors focus-within:ring-2",
-                    selected.has(k.term) ? "border-primary bg-primary/10" : "border-dashed hover:bg-muted",
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={selected.has(k.term)}
-                    onChange={() => onToggle(k.term)}
-                    disabled={disabled}
-                  />
-                  {chip}
-                </label>
-              ) : (
-                <span title={STATUS_HINT[k.status]} className="bg-muted/60 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs">
-                  {chip}
-                </span>
-              )}
-            </li>
-          );
-        })}
+        {items.map((k) => (
+          <li key={k.term}>
+            {k.status === "missing" ? (
+              <KeywordToggle
+                term={k.term}
+                checked={selected.has(k.term)}
+                onChange={() => onToggle(k.term)}
+                disabled={disabled}
+                hint={STATUS_HINT[k.status]}
+              />
+            ) : (
+              <KeywordChip
+                term={k.term}
+                tone={TONE[k.status]}
+                hint={STATUS_HINT[k.status]}
+                note={k.confirmed ? "you" : undefined}
+              />
+            )}
+          </li>
+        ))}
       </ul>
     </div>
   );
