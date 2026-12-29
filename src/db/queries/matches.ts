@@ -14,7 +14,7 @@ import { extractContact } from "@/lib/contact";
 import { htmlToText } from "@/lib/html";
 import { clampPage, offsetOf, paginated, type PageParams, type Paginated } from "@/lib/pagination";
 import type { LexiconCoverage } from "@/lib/resume/keywords";
-import { MIN_FOR_RANK, TIER_SHARES, type FitTier } from "@/lib/scoring";
+import { MIN_FOR_RANK, TIER_SHARES, TIER_THRESHOLDS, type FitTier } from "@/lib/scoring";
 
 export type MatchWithJob = Match & { job: Job };
 
@@ -287,6 +287,10 @@ export async function getMatchCounts(profileId: string) {
  * a tier depends on the whole population, so reading rows and writing them back one at
  * a time would be both slow and wrong the moment two runs overlap.
  *
+ * Ranked within each scoring model, never across them: `gpt-6-luna` scores the same jobs
+ * 14 points lower than `gpt-5-mini` did (measured 2026-12-29), so one shared ranking put
+ * 84% of its matches in `stretch`. The gateway's "openai/" prefix is the same model.
+ *
  * Skipped below `MIN_FOR_RANK`: with a handful of matches a percentile says nothing,
  * and the absolute thresholds `fitTier` already applied are the better answer.
  *
@@ -314,8 +318,10 @@ export async function recalibrateTiers(
   // so without a second key the whole cluster crosses together and "top 15%" becomes
   // 21%. The dimensions do vary inside a tied score (18 distinct sums among those 26),
   // so this separates them on evidence rather than on row order.
+  const family = sql`regexp_replace(model, '^openai/(gpt-[0-9])', '\\1')`;
   const rank = sql`
     percent_rank() over (
+      partition by ${family}
       order by overall desc,
         (
           coalesce((dimensions->>'role_fit')::int, 0) +
@@ -333,6 +339,13 @@ export async function recalibrateTiers(
       select
         id,
         (case
+          -- A model with only a few matches has no meaningful percentile yet.
+          when count(*) over (partition by ${family}) < ${MIN_FOR_RANK} then
+            case
+              when overall >= ${TIER_THRESHOLDS.strong} then 'strong'
+              when overall >= ${TIER_THRESHOLDS.possible} then 'possible'
+              else 'stretch'
+            end
           when ${rank} < ${TIER_SHARES.strong} then 'strong'
           when ${rank} < ${TIER_SHARES.possible} then 'possible'
           else 'stretch'

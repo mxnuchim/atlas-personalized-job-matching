@@ -1446,3 +1446,17 @@ every role at once. `expired: 0` on the big Greenhouse boards in every run log w
 
 **Rule.** Check what a date field means against live data before filtering on it. A filter that never
 removes anything is a sign its input is wrong.
+
+---
+
+## 2026-12-29 10:20 — Scores from different models do not share a ranking
+
+**Problem.** After switching scoring model, 84% of new matches were rated `stretch` and Today shrank.
+
+**Root cause.** Tiers are percentiles over all matches. The new model scores the same jobs 14 points
+lower, so its matches sank below thousands scored by the old one.
+
+**Fix.** Rank within each model.
+
+**Rule.** After changing a scoring model, run the `Model check` workflow, and never rank or compare
+raw scores across models.

@@ -10,9 +10,9 @@
  * Raising the line to 90 would have left six strong matches; lowering it, hundreds.
  * There was no good place to put it.
  *
- * Ranking survives that, and survives changing models — a different model will produce
- * different numbers but a broadly similar ordering, and the ordering is the part worth
- * trusting. Tier-by-threshold quietly ties the product to one model's scoring habits;
+ * Ranking survives that, and survives changing models, provided each model's matches are
+ * ranked among themselves (`recalibrateTiers`): a different model produces different
+ * numbers but a broadly similar ordering, and the ordering is the part worth trusting. Tier-by-threshold quietly ties the product to one model's scoring habits;
  * tier-by-rank does not.
  */
 export type FitTier = "strong" | "possible" | "stretch";
@@ -20,7 +20,7 @@ export type FitTier = "strong" | "possible" | "stretch";
 /**
  * What share of a person's matches each tier may hold, best first.
  *
- * "Strong" means *the best 15% of everything scored for you* — a shortlist, by
+ * "Strong" means *the best 15% of everything one model scored for you* — a shortlist, by
  * construction. It cannot drift into meaning "most of them", which is what an absolute
  * threshold did.
  */

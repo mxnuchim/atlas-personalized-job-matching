@@ -2490,3 +2490,19 @@ tiers within each model in `recalibrateTiers`.
 
 **Files.** `src/lib/model-check{,.test}.ts`, `src/pipeline/scoring/model-check.ts`,
 `.github/workflows/model-check.yml`, `package.json`
+
+---
+
+## 2026-12-29 10:20 — Tiers ranked within each scoring model
+
+**Context.** Model check result, 50 roles re-scored: `gpt-6-luna` averages 58.2 against 72.5 before
+(-14.3 ± 3.1); strong or possible fell from 56% to 16%. Of 710 Luna matches, 599 were `stretch`.
+
+**Action.** `recalibrateTiers` ranks matches within each model. `openai/gpt-5-mini` (gateway) and
+`gpt-5-mini` count as one. A model with under 25 matches uses the absolute thresholds.
+
+**Result.** Checked on a throwaway Postgres. Applies on the next run, with no re-scoring. The
+Today gates (role, seniority, location ≥ 70) are absolute and still use Luna's stricter numbers; the
+`today picks` log will show their effect. Also learned: 1,301 recent roles are still unscored.
+
+**Files.** `src/db/queries/matches.ts`, `src/lib/scoring.ts`, docs
