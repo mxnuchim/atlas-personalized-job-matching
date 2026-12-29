@@ -527,3 +527,11 @@ Known inconsistencies. Fix when you're next in the file; don't add to them.
 - **Strength chips in the Cites block do not cap.** Five strengths become five rows on a
   phone. Today's card caps at four; this one deliberately does not, because a draft is
   read closely rather than scanned — revisit if it grows further.
+
+---
+
+## 2026-12-29 08:55 — Pipeline runs serve one account
+
+Supersedes "scoring, drafting and the daily email are per user" for runs: with `NOTIFY_EMAIL_TO`
+set, the pipeline works only for that account (`limitToOwner`, lib/run-owner.ts). Data stays
+per user, and other accounts can still sign in and see what they already have.
