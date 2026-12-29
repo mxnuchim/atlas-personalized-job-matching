@@ -2472,3 +2472,21 @@ and possibly a shorter Today at first.
 
 **Files.** `src/pipeline/sources/greenhouse{,.test}.ts`, `src/pipeline/ingest.ts`,
 `src/db/queries/{jobs,daily}.ts`, `src/lib/picks{,.test}.ts`, docs
+
+---
+
+## 2026-12-29 10:03 — Model check: is gpt-6-luna stricter than gpt-5-mini?
+
+**Context.** Today stuck at 15. In the last run 346 of 403 recent scored roles were `stretch` (86%),
+where ranking gives about half overall. Tiers rank all matches together, across models, so a stricter
+new model would push good new roles down.
+
+**Action.** `scoring:model-check` re-scores a spread sample (50) of roles an earlier model scored and
+compares the pairs, plus per-model averages and how many roles are still unscored. Runs from GitHub
+as the `Model check` workflow. Read-only; prints totals only because the Actions logs are public.
+
+**Result.** Tested on a throwaway Postgres with a fake model. Real result pending. If stricter, rank
+tiers within each model in `recalibrateTiers`.
+
+**Files.** `src/lib/model-check{,.test}.ts`, `src/pipeline/scoring/model-check.ts`,
+`.github/workflows/model-check.yml`, `package.json`

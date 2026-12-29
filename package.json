@@ -28,6 +28,7 @@
     "scoring:calibrate": "tsx --conditions=react-server src/pipeline/scoring/calibrate.ts",
     "scoring:ab": "tsx --conditions=react-server src/pipeline/scoring/ab.ts",
     "scoring:visa-check": "tsx --conditions=react-server src/pipeline/scoring/visa-check.ts",
+    "scoring:model-check": "tsx --conditions=react-server src/pipeline/scoring/model-check.ts",
     "scoring:backfill": "tsx --conditions=react-server src/pipeline/backfill.ts",
     "resume:smoke": "tsx --conditions=react-server src/pipeline/resume/smoke.ts"
   },

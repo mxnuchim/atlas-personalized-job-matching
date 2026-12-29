@@ -1,0 +1,36 @@
+name: Model check
+
+# Compares the current scoring model with the previous one on jobs both have scored.
+# Read-only: changes no saved scores. Run by hand; see src/pipeline/scoring/model-check.ts.
+on:
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: "Jobs to re-score, 10-100 (blank = 50, about 2 cents)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compare the models
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NOTIFY_EMAIL_TO: ${{ secrets.NOTIFY_EMAIL_TO }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
+          MODEL_SCORING: ${{ vars.MODEL_SCORING || 'gpt-6-luna' }}
+          LOG_LEVEL: warn
+          SAMPLE: ${{ inputs.sample }}
+        run: npm run scoring:model-check
