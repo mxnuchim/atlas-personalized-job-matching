@@ -2419,3 +2419,19 @@ Matches is unchanged. The empty state on Today mentions the limit.
 already picked is not rebuilt. Today may run short until scoring catches up.
 
 **Files.** `src/lib/picks{,.test}.ts`, `src/db/queries/daily.ts`, `src/app/(app)/today/page.tsx`, docs
+
+---
+
+## 2026-12-29 08:54 — Pipeline runs for one account only
+
+**Context.** Oliver wants runs to cover only their own account.
+
+**Action.** `listProfileOwners` returns only the account matching `NOTIFY_EMAIL_TO` when it is set
+(`limitToOwner`), so ingest relevance, scoring, drafting and email all skip other profiles. An
+address matching nobody fails the run instead of falling back to everyone.
+
+**Result.** No account or data deleted; the other account can still sign in. To include everyone
+again, change `limitToOwner`'s use in `listProfileOwners`, since the variable is also the address
+fallback for email.
+
+**Files.** `src/lib/run-owner{,.test}.ts`, `src/db/queries/profile.ts`, `src/lib/env.ts`, `.env.example`, docs

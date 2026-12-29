@@ -88,7 +88,7 @@ Set these in **Settings → Environment Variables**:
 | `MODEL_RESUME` | `gpt-6.1-terra` | Overrides the code default |
 | `OPENAI_API_KEY` | your key | |
 | `RESEND_API_KEY` | your key | |
-| `NOTIFY_EMAIL_TO` | your address | |
+| `NOTIFY_EMAIL_TO` | your Atlas sign-in email | Runs score and email this account only |
 | `NOTIFY_EMAIL_FROM` | `Atlas <updates@yourdomain>` | domain must be verified in Resend |
 | `APP_TZ` | `UTC` | must match what the cron was generated for. **Not `TZ`** — hosts reserve that name |
 | `DAILY_QUEUE_SIZE` | `20` | 5–30 |

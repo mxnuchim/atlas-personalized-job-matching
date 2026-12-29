@@ -11,6 +11,8 @@ import {
   type Profile,
   type Strength,
 } from "@/db/schema";
+import { env } from "@/lib/env";
+import { limitToOwner } from "@/lib/run-owner";
 
 export type StrengthWithEvidence = Strength & { evidence: Evidence[] };
 export type ProfileWithStrengths = Profile & { strengths: StrengthWithEvidence[] };
@@ -54,13 +56,14 @@ export async function getCurrentProfile(userId: string): Promise<ProfileWithStre
 }
 
 /**
- * Every user who has a profile — the scorer's work list, one pass per profile, and the
- * address each person's own daily email goes to.
+ * The users the pipeline works for — the scorer's work list, one pass per profile, and the
+ * address each person's own daily email goes to. Only `NOTIFY_EMAIL_TO`'s account when that
+ * is set (see `limitToOwner`).
  */
 export async function listProfileOwners(): Promise<
   { userId: string; profileId: string; email: string; name: string | null }[]
 > {
-  return db
+  const owners = await db
     .selectDistinctOn([profile.userId], {
       userId: profile.userId,
       profileId: profile.id,
@@ -70,6 +73,8 @@ export async function listProfileOwners(): Promise<
     .from(profile)
     .innerJoin(users, eq(users.id, profile.userId))
     .orderBy(profile.userId, desc(profile.version));
+
+  return limitToOwner(owners, env.NOTIFY_EMAIL_TO);
 }
 
 /** The profile a match belongs to, for callers holding only an id. */

@@ -150,6 +150,8 @@ const envSchema = z.object({
    * The daily email (PRD §8 step 7). Sent through Resend; unset means no email, and
    * the run still records everything it did either way.
    *
+   * `NOTIFY_EMAIL_TO` also limits the pipeline to that account (lib/run-owner.ts).
+   *
    * `NOTIFY_EMAIL_FROM` defaults to Resend's shared sandbox sender, which delivers to
    * your own account address without verifying a domain. Sending anywhere else needs
    * a domain verified in Resend.
