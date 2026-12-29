@@ -88,6 +88,15 @@ describe("selectPicks", () => {
     expect(picked).toHaveLength(3);
   });
 
+  it("leaves out postings older than 30 days, however well they score", () => {
+    const pool = [
+      c({ company: "Old", overall: 99, postedAt: daysAgo(31) }),
+      c({ company: "Edge", overall: 85, postedAt: daysAgo(30) }),
+      c({ company: "Undated", overall: 84, postedAt: null }),
+    ];
+    expect(selectPicks(pool, 10, 2, NOW).map((p) => p.company)).toEqual(["Edge", "Undated"]);
+  });
+
   it("is one list wherever the role is — a Lagos role competes on the same score", () => {
     const pool = [
       c({ company: "Moniepoint", title: "Platform Engineer", location: "Lagos, Nigeria", overall: 90 }),

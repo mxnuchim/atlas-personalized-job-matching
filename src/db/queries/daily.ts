@@ -12,7 +12,7 @@ import { toMatchRow, type MatchRow } from "./matches";
  * Today's fixed list (see `daily_picks`). Chosen once per queue day, then only read:
  * acting on a role is progress against the day's set, never a reason to load another.
  * Which roles make it is `selectPicks` (lib/picks.ts): strong/possible only, gated on
- * role, seniority and location fit, ranked by a feasibility-weighted pick score, near-
+ * role, seniority and location fit, posted within 30 days (or undated), ranked by a feasibility-weighted pick score, near-
  * duplicates collapsed, at most `MAX_PER_COMPANY` per employer.
  */
 

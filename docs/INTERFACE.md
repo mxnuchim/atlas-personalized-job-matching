@@ -492,7 +492,7 @@ trigger for the next.
   picks from what it just scored, and the email lists exactly those. First view of the day
   builds them if the run hasn't; an advisory lock stops the two picking twice.
 - **"The very best" means roles you can get** (`selectPicks`, lib/picks.ts). Strong/possible
-  only; role, seniority and location fit each ≥ 70; sponsorship stated as unavailable excludes.
+  only; role, seniority and location fit each ≥ 70; posted within 30 days or undated; sponsorship stated as unavailable excludes.
   Ranked by a pick score — 0.60·overall + 0.25·location + 0.15·seniority + freshness — because
   the model's overall alone rated location-60 roles at 89. Near-duplicate titles at one
   employer collapse; at most `MAX_PER_COMPANY` (2) per employer, a hard cap. The list shows

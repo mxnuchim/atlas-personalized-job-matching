@@ -1,3 +1,4 @@
+import { isStale } from "./age";
 import { capPerCompany } from "./queue";
 
 /**
@@ -14,6 +15,10 @@ import { capPerCompany } from "./queue";
  * red flags that say sponsorship is *explicitly not offered*. Not the word "dealbreaker":
  * the model writes it for 45% of roles, mostly hedged ("possible dealbreaker if…"), and
  * excluding on it would empty the pool. Uncertainty is already priced into location fit.
+ *
+ * Postings older than 30 days are left out too. Ingest has its own age limit, but it only
+ * applies on the way in: a stored role keeps ageing, so without this a two-month-old one
+ * stays eligible until the board closes it. Undated postings stay — unknown is not old.
  *
  * Then near-duplicate titles at one employer collapse to the best (three variants of
  * "Backend Engineer" at one company are one application), and at most two per employer.
@@ -37,6 +42,9 @@ export type PickCandidate = {
 };
 
 export const PICK_GATE = 70;
+
+/** Oldest posting Today will pick, in days. Matches still lists older ones. */
+export const PICK_MAX_AGE_DAYS = 30;
 
 /** Sponsorship stated as unavailable — a hard no, unlike "not stated" or "unclear". */
 const NO_SPONSORSHIP =
@@ -104,7 +112,7 @@ export function isNearDuplicate(a: PickCandidate, b: PickCandidate): boolean {
   );
 }
 
-/** The day's picks, best first: gate, rank, collapse near-duplicates, cap per employer. */
+/** The day's picks, best first: gate, drop old postings, rank, collapse near-duplicates, cap per employer. */
 export function selectPicks<T extends PickCandidate>(
   candidates: T[],
   size: number,
@@ -112,7 +120,7 @@ export function selectPicks<T extends PickCandidate>(
   now: Date = new Date(),
 ): T[] {
   const ranked = candidates
-    .filter(isPickable)
+    .filter((c) => isPickable(c) && !isStale(c.postedAt, PICK_MAX_AGE_DAYS, now))
     .map((c) => ({ c, score: pickScore(c, now) }))
     .sort((a, b) => b.score - a.score || b.c.overall - a.c.overall)
     .map(({ c }) => c);

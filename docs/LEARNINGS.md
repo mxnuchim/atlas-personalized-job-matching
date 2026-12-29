@@ -1418,3 +1418,17 @@ several places: code defaults, workflow fallbacks, and Vercel/GitHub variables t
 
 **Rule.** When changing a model, check its supported reasoning efforts, its price entry, every slot
 that uses the old id, and the dashboard variables that override the code.
+
+---
+
+## 2026-12-29 08:11 — An age limit at ingest does not keep stored rows fresh
+
+**Problem.** Today offered 1-2 month old postings despite a 30-day limit.
+
+**Root cause.** The limit was checked once, on insert. Stored rows keep ageing, and nothing checked
+again when picking.
+
+**Fix.** The same age check now runs at selection time, in `selectPicks`.
+
+**Rule.** Anything that depends on the current time must be checked when it is read, not only when it
+is written.

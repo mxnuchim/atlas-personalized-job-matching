@@ -87,7 +87,7 @@ export default async function TodayPage() {
             <EmptyState
               icon={<InboxIcon className="size-7" strokeWidth={1.5} />}
               title="Nothing cleared the bar today"
-              description={`Only roles you can realistically get make the list — strong or possible fits that also clear role, seniority and location fit. The next run is at ${nextRun}.`}
+              description={`Only roles you can realistically get make the list — strong or possible fits that also clear role, seniority and location fit, posted in the last 30 days. The next run is at ${nextRun}.`}
             />
           ) : (
             <DailyQueue

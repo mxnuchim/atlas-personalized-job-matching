@@ -2404,3 +2404,18 @@ these defaults and must be changed there.
 
 **Files.** `src/lib/env.ts`, `src/lib/llm/{client,pricing,smoke}.ts` and tests, `src/pipeline/backfill.ts`,
 `.github/workflows/pipeline.yml`, `.env.example`, `docs/DEPLOY.md`
+
+---
+
+## 2026-12-29 08:11 — Today: nothing posted more than 30 days ago
+
+**Context.** Oliver was seeing jobs from 1-2 months ago. The ingest age limit only applies when a
+posting is first stored; after that it stayed eligible until acted on or closed.
+
+**Action.** `selectPicks` drops postings older than `PICK_MAX_AGE_DAYS` (30). Undated postings stay.
+Matches is unchanged. The empty state on Today mentions the limit.
+
+**Result.** New test covers 31 days, 30 days and undated. Applies to lists picked from now on; a day
+already picked is not rebuilt. Today may run short until scoring catches up.
+
+**Files.** `src/lib/picks{,.test}.ts`, `src/db/queries/daily.ts`, `src/app/(app)/today/page.tsx`, docs
