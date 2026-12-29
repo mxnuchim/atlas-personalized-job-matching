@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "@/db";
-import { getSourceExternalIds, markJobsClosed, reopenJobs } from "@/db/queries/jobs";
+import { correctPostedDates, getSourceExternalIds, markJobsClosed, reopenJobs } from "@/db/queries/jobs";
 import { getCurrentProfile, listProfileOwners } from "@/db/queries/profile";
 import { getEnabledSources, recordSourceFailure, recordSourceSuccess } from "@/db/queries/sources";
 import { jobs, type NewJob, type Source } from "@/db/schema";
@@ -113,6 +113,11 @@ export async function ingestSource(
     source,
     normalized.map((job) => job.externalId),
   );
+
+  // Also on the raw fetch: a stored role that turns out to be old is one the age limit
+  // below would drop, and it is the row that most needs its date fixed.
+  const redated = await correctPostedDates(source.id, normalized);
+  if (redated > 0) logger.info({ source: source.name, redated }, "posting dates corrected");
 
   // Postings older than the limit never enter. A board lists every open requisition,
   // so without this a first run ingests years of backlog — and re-ingests it on every

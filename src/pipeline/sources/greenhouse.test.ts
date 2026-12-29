@@ -6,7 +6,7 @@ const baseJob = {
   id: 12345,
   title: "  Senior Software Engineer  ",
   absolute_url: "https://boards.greenhouse.io/vercel/jobs/12345",
-  updated_at: "2026-01-15T10:00:00.000Z",
+  first_published: "2026-01-15T10:00:00.000Z",
   location: { name: "Remote - US" },
   content: "&lt;p&gt;Build &amp; ship great software.&lt;/p&gt;",
 };
@@ -21,6 +21,12 @@ describe("normalizeGreenhouseJob", () => {
     expect(job.url).toBe(baseJob.absolute_url);
     expect(job.description).toBe("Build & ship great software.");
     expect(job.postedAt).toEqual(new Date("2026-01-15T10:00:00.000Z"));
+  });
+
+  it("never passes off the last edit as the posting date", () => {
+    const edited = { ...baseJob, updated_at: "2026-12-15T10:00:00.000Z" };
+    expect(normalizeGreenhouseJob(edited, "Vercel").postedAt).toEqual(new Date("2026-01-15T10:00:00.000Z"));
+    expect(normalizeGreenhouseJob({ ...edited, first_published: null }, "Vercel").postedAt).toBeNull();
   });
 
   it("detects remote from the location name", () => {

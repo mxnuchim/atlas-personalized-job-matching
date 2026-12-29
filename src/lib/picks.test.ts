@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasHardNo, isNearDuplicate, isPickable, pickScore, refreshPicks, selectPicks, type PickCandidate } from "./picks";
+import { hasHardNo, isNearDuplicate, isPickable, pickFunnel, pickScore, refreshPicks, selectPicks, type PickCandidate } from "./picks";
 
 const NOW = new Date("2026-10-11T12:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
@@ -131,5 +131,22 @@ describe("refreshPicks", () => {
     const pool = [row("Low", { overall: 80 }), row("High", { overall: 95 })];
     expect(names(refreshPicks([], pool, 10, 2, NOW))).toEqual(["High", "Low"]);
     expect(names(refreshPicks([cur(pool[0])], [pool[1]], 10, 2, NOW))).toEqual(["High", "Low"]);
+  });
+});
+
+describe("pickFunnel", () => {
+  it("counts every candidate once, at the first rule that drops it", () => {
+    const pool = [
+      c({ company: "A", postedAt: daysAgo(40), role: 10 }),
+      c({ company: "B", role: 60, loc: 10 }),
+      c({ company: "C", sen: 60 }),
+      c({ company: "D", loc: 60 }),
+      c({ company: "E", redFlags: ["No visa sponsorship is available."] }),
+      c({ company: "F" }),
+      c({ company: "F" }),
+    ];
+    expect(pickFunnel(pool, 2, NOW)).toEqual({
+      candidates: 7, tooOld: 1, lowRole: 1, lowSeniority: 1, lowLocation: 1, noSponsorship: 1, duplicateOrCap: 1, eligible: 1,
+    });
   });
 });

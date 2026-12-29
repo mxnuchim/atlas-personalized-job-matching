@@ -3,7 +3,8 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { dailyPicks, jobs, matches, outreach } from "@/db/schema";
 import { env } from "@/lib/env";
-import { refreshPicks } from "@/lib/picks";
+import { log } from "@/lib/logger";
+import { pickFunnel, PICK_MAX_AGE_DAYS, refreshPicks } from "@/lib/picks";
 import { queueDay } from "@/lib/schedule";
 
 import { toMatchRow, type MatchRow } from "./matches";
@@ -89,6 +90,31 @@ export async function ensureDailyPicks(
       closed: e.closedAt !== null,
     }));
     const picked = refreshPicks(current, candidates, env.DAILY_QUEUE_SIZE, env.MAX_PER_COMPANY);
+
+    if (refresh) {
+      // The rules that run in SQL, before a candidate reaches the funnel.
+      const recent = sql`(${jobs.postedAt} is null or ${jobs.postedAt} >= now() - make_interval(days => ${PICK_MAX_AGE_DAYS}))`;
+      const [scored] = await tx
+        .select({
+          recentScored: sql<number>`count(*)::int`,
+          recentStretch: sql<number>`count(*) filter (where ${matches.tier} = 'stretch')::int`,
+          recentActedOn: sql<number>`count(*) filter (where ${matches.tier} <> 'stretch' and ${outreach.status} <> 'drafted')::int`,
+        })
+        .from(matches)
+        .innerJoin(jobs, eq(matches.jobId, jobs.id))
+        .leftJoin(outreach, eq(outreach.matchId, matches.id))
+        .where(and(eq(matches.profileId, profileId), isNull(jobs.closedAt), recent));
+      log("picks").info(
+        {
+          ...scored,
+          ...pickFunnel(candidates, env.MAX_PER_COMPANY),
+          actedToday: current.filter((c) => c.acted).length,
+          onToday: picked.length,
+          size: env.DAILY_QUEUE_SIZE,
+        },
+        "today picks",
+      );
+    }
 
     // Rewrite only the unacted rows; what you finished today stays as progress.
     const replaced = current.filter((c) => !c.acted).map((c) => c.pick.id);

@@ -21,7 +21,7 @@ const greenhouseJobSchema = z.object({
   id: z.number(),
   title: z.string(),
   absolute_url: z.url(),
-  updated_at: z.string().optional(),
+  first_published: z.string().nullish(),
   location: z.object({ name: z.string() }).nullish(),
   content: z.string().optional(),
 });
@@ -48,7 +48,9 @@ export function normalizeGreenhouseJob(job: GreenhouseJob, company: string): Nor
     remote,
     url: job.absolute_url,
     description: job.content ? htmlToText(job.content) : "",
-    postedAt: job.updated_at ? new Date(job.updated_at) : null,
+    // Never `updated_at`: boards bulk-edit, so it makes months-old roles look new. On
+    // 2026-12-29 all 720 Stripe roles were "updated" within 30 days, 144 published.
+    postedAt: job.first_published ? new Date(job.first_published) : null,
     raw: job as unknown as Record<string, unknown>,
   };
 }

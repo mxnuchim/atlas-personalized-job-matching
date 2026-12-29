@@ -1432,3 +1432,17 @@ again when picking.
 
 **Rule.** Anything that depends on the current time must be checked when it is read, not only when it
 is written.
+
+---
+
+## 2026-12-29 09:32 — `updated_at` is not a posting date
+
+**Problem.** Months-old Greenhouse roles entered as new, used up scoring and appeared in Today.
+
+**Root cause.** The mapper used `updated_at`. Companies bulk-edit their boards, which resets it for
+every role at once. `expired: 0` on the big Greenhouse boards in every run log was the clue.
+
+**Fix.** Use `first_published`, and correct stored rows, since inserts never update an existing one.
+
+**Rule.** Check what a date field means against live data before filtering on it. A filter that never
+removes anything is a sign its input is wrong.

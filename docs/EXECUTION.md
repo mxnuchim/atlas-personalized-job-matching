@@ -2454,3 +2454,21 @@ the new default.
 
 **Files.** `src/lib/{picks,env}{,.test}.ts`, `src/db/queries/{daily,matches}.ts`, `src/pipeline/run.ts`,
 `src/pipeline/scoring/score.ts`, `src/app/(app)/today/{page.tsx,actions.ts}`, workflow, `.env.example`, docs
+
+---
+
+## 2026-12-29 09:32 — Greenhouse posting dates fixed; Today explains its length
+
+**Context.** Today held 10 roles, not 50, with no way to see why. Greenhouse roles also used
+`updated_at` as the posting date: on Stripe's live board 720 of 720 looked under 30 days old, 144 were.
+
+**Action.**
+- Greenhouse `postedAt` now comes from `first_published`; missing means undated, never `updated_at`.
+- `correctPostedDates` moves stored dates back to the board's, during ingest. Only ever earlier.
+- Each run logs `today picks`: recent scored roles, then how many candidates each rule dropped.
+
+**Result.** Checked against a throwaway Postgres. Takes effect on the next run; expect more `expired`
+and possibly a shorter Today at first.
+
+**Files.** `src/pipeline/sources/greenhouse{,.test}.ts`, `src/pipeline/ingest.ts`,
+`src/db/queries/{jobs,daily}.ts`, `src/lib/picks{,.test}.ts`, docs

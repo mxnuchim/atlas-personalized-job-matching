@@ -163,3 +163,46 @@ export function refreshPicks<T extends PickCandidate>(
 
   return [...open, ...added].sort((a, b) => pickScore(b, now) - pickScore(a, now));
 }
+
+export type PickFunnel = {
+  candidates: number;
+  tooOld: number;
+  lowRole: number;
+  lowSeniority: number;
+  lowLocation: number;
+  noSponsorship: number;
+  duplicateOrCap: number;
+  eligible: number;
+};
+
+/**
+ * Why Today is as long as it is: each candidate is counted once, at the first rule that
+ * drops it. Logged by the run, so a short list can be explained instead of guessed at.
+ */
+export function pickFunnel(
+  candidates: PickCandidate[],
+  maxPerCompany: number,
+  now: Date = new Date(),
+): PickFunnel {
+  const funnel: PickFunnel = {
+    candidates: candidates.length,
+    tooOld: 0,
+    lowRole: 0,
+    lowSeniority: 0,
+    lowLocation: 0,
+    noSponsorship: 0,
+    duplicateOrCap: 0,
+    eligible: selectPicks(candidates, Infinity, maxPerCompany, now).length,
+  };
+  let passed = 0;
+  for (const c of candidates) {
+    if (isStale(c.postedAt, PICK_MAX_AGE_DAYS, now)) funnel.tooOld += 1;
+    else if (c.dimensions.role_fit < PICK_GATE) funnel.lowRole += 1;
+    else if (c.dimensions.seniority_fit < PICK_GATE) funnel.lowSeniority += 1;
+    else if (c.dimensions.location_fit < PICK_GATE) funnel.lowLocation += 1;
+    else if (hasHardNo(c.redFlags)) funnel.noSponsorship += 1;
+    else passed += 1;
+  }
+  funnel.duplicateOrCap = passed - funnel.eligible;
+  return funnel;
+}

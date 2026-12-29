@@ -176,3 +176,39 @@ export async function reopenJobs(sourceId: string, externalIds: string[]): Promi
     .returning({ id: jobs.id });
   return rows.length;
 }
+
+/**
+ * Move stored posting dates back to what the board now says, where that is earlier.
+ *
+ * Inserts never touch an existing row, so a date stored wrongly would stay wrong. Only ever
+ * earlier: a collapsed role carries the earliest date of its variants, and a re-post must
+ * not make an old role look new.
+ */
+export async function correctPostedDates(
+  sourceId: string,
+  postings: { externalId: string; postedAt: Date | null }[],
+): Promise<number> {
+  const dated = postings
+    .filter((p) => p.postedAt !== null)
+    .map((p) => ({ id: p.externalId, posted: p.postedAt!.toISOString() }));
+  if (dated.length === 0) return 0;
+
+  const incoming = sql`(
+    select id, min(posted) as posted
+    from jsonb_to_recordset(${JSON.stringify(dated)}::text::jsonb) as r(id text, posted timestamptz)
+    group by id
+  ) as incoming`;
+  const rows = await db
+    .update(jobs)
+    .set({ postedAt: sql`incoming.posted` })
+    .from(incoming)
+    .where(
+      and(
+        eq(jobs.sourceId, sourceId),
+        sql`${jobs.externalId} = incoming.id`,
+        sql`(${jobs.postedAt} is null or ${jobs.postedAt} > incoming.posted)`,
+      ),
+    )
+    .returning({ id: jobs.id });
+  return rows.length;
+}
