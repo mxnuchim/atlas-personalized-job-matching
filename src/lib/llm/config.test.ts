@@ -22,7 +22,7 @@ afterEach(() => {
 
 const PROVIDERS = [
   { provider: "anthropic", envVar: "ANTHROPIC_API_KEY", model: "claude-sonnet-5" },
-  { provider: "openai", envVar: "OPENAI_API_KEY", model: "gpt-5-mini" },
+  { provider: "openai", envVar: "OPENAI_API_KEY", model: "gpt-6-luna" },
   { provider: "google", envVar: "GEMINI_API_KEY", model: "gemini-3.8-flash" },
   { provider: "groq", envVar: "GROQ_API_KEY", model: "qwen/qwen3.8-27b" },
 ] as const;
@@ -67,9 +67,9 @@ describe("MODELS", () => {
   it("falls back to the schema defaults", async () => {
     const { MODELS, PROVIDER } = await loadConfig({});
     expect(PROVIDER).toBe("openai");
-    expect(MODELS.scoring).toBe("gpt-5-mini");
-    expect(MODELS.drafting).toBe("gpt-5-mini");
-    expect(MODELS.resume).toBe("gpt-5-mini");
+    expect(MODELS.scoring).toBe("gpt-6-luna");
+    expect(MODELS.drafting).toBe("gpt-6.1-terra");
+    expect(MODELS.resume).toBe("gpt-6.1-terra");
   });
 });
 

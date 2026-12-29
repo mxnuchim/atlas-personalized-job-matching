@@ -2383,3 +2383,24 @@ instead of two when you'd have confirmed gaps afterwards; opening a drawer still
 `src/pipeline/resume/service.ts`, `src/app/(app)/resume/actions.ts`, `src/components/match-drawer.tsx`,
 `src/components/resume/{tailor-button,keyword-panel,keyword-chips}.tsx`, docs
 
+
+---
+
+## 2026-12-29 01:28 — Replace gpt-5-mini, which OpenAI shut down
+
+**Context.** OpenAI's deprecations page lists `gpt-5-mini` as shut down on 2026-12-11. All three
+model slots defaulted to it.
+
+**Action.**
+- Scoring → `gpt-6-luna`; drafting and resume → `gpt-6.1-terra` (env defaults, `.env.example`,
+  scheduled-workflow fallbacks for scoring and drafting, deploy docs).
+- `reasoningOptions` sends OpenAI `low` when a caller asks for `minimal`; the new models do not list it.
+- Prices added for both models so run costs are not recorded as unknown.
+
+**Result.** Lint, tsc, build clean; 408 tests. The SDK's outgoing request was checked against a fake
+endpoint. No live OpenAI call was made (no key locally). Scoring's `low` effort was calibrated on
+gpt-5-mini, so tier shifts on Luna are unmeasured. `MODEL_*` values set in Vercel or GitHub override
+these defaults and must be changed there.
+
+**Files.** `src/lib/env.ts`, `src/lib/llm/{client,pricing,smoke}.ts` and tests, `src/pipeline/backfill.ts`,
+`.github/workflows/pipeline.yml`, `.env.example`, `docs/DEPLOY.md`

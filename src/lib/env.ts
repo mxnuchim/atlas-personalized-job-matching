@@ -41,14 +41,14 @@ const envSchema = z.object({
   // stays "openai" — direct is cheaper (prompt caching) and has one less hop in the
   // scheduled run; the gateway is opted into per-process, e.g. for a one-off backfill.
   LLM_PROVIDER: z.enum(["anthropic", "openai", "google", "groq", "gateway"]).default("openai"),
-  MODEL_SCORING: z.string().default("gpt-5-mini"),
-  MODEL_DRAFTING: z.string().default("gpt-5-mini"),
+  MODEL_SCORING: z.string().default("gpt-6-luna"),
+  MODEL_DRAFTING: z.string().default("gpt-6.1-terra"),
   /**
    * Resume parsing, requirement extraction, tailoring and cover letters. On-demand only —
    * never part of the scheduled run. Its own slot so the most-used interactive feature
    * can be tuned (or moved to a cheaper model) without touching scoring.
    */
-  MODEL_RESUME: z.string().default("gpt-5-mini"),
+  MODEL_RESUME: z.string().default("gpt-6.1-terra"),
   /**
    * Per-user ceiling on resume model calls in any rolling 24 hours (parses, tailors,
    * regenerations, letters). At ~1¢ a generation, 40 is a busy day of applying, not a

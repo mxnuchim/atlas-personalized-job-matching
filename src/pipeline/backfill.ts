@@ -12,7 +12,7 @@ import { runScore } from "./scoring/score";
  * person, and — to spend the prepaid Gateway credit rather than a direct key — often a
  * different provider than the daily default.
  *
- *   LLM_PROVIDER=gateway MODEL_SCORING=openai/gpt-5-mini \
+ *   LLM_PROVIDER=gateway MODEL_SCORING=openai/gpt-6-luna \
  *     tsx --conditions=react-server src/pipeline/backfill.ts <emailSubstr> <limit>
  *
  * Idempotent: `runScore` only touches jobs with no match for the profile, so a re-run

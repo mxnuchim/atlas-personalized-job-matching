@@ -31,7 +31,10 @@ const PRICES: Record<string, ModelPrice> = {
   "openai/gpt-oss-120b": { input: 0.15, output: 0.6 },
   "openai/gpt-oss-20b": { input: 0.075, output: 0.3 },
 
-  // ── OpenAI
+  // ── OpenAI. gpt-6* verified 2026-12-29. gpt-5-mini shut down 2026-12-11; kept for
+  // reference against past runs.
+  "gpt-6.1-terra": { input: 1.0, output: 5.0, cachedInput: 0.05 },
+  "gpt-6-luna": { input: 0.1, output: 0.5, cachedInput: 0.01 },
   "gpt-5.2": { input: 1.75, output: 14.0, cachedInput: 0.175 },
   "gpt-5.1": { input: 1.25, output: 10.0, cachedInput: 0.125 },
   "gpt-5": { input: 1.25, output: 10.0, cachedInput: 0.125 },

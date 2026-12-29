@@ -83,8 +83,9 @@ Set these in **Settings → Environment Variables**:
 | `AUTH_SECRET` | `openssl rand -base64 32` | |
 | `APP_URL` | `https://your-app.vercel.app` | **Must be set.** Defaults to localhost, and the email's links use it |
 | `LLM_PROVIDER` | `openai` | |
-| `MODEL_SCORING` | `gpt-5-mini` | |
-| `MODEL_DRAFTING` | `gpt-5-mini` | |
+| `MODEL_SCORING` | `gpt-6-luna` | Overrides the code default |
+| `MODEL_DRAFTING` | `gpt-6.1-terra` | Overrides the code default |
+| `MODEL_RESUME` | `gpt-6.1-terra` | Overrides the code default |
 | `OPENAI_API_KEY` | your key | |
 | `RESEND_API_KEY` | your key | |
 | `NOTIFY_EMAIL_TO` | your address | |

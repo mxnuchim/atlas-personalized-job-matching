@@ -13,11 +13,17 @@ describe("reasoningOptions", () => {
   });
 
   it("passes OpenAI its effort level verbatim", () => {
-    for (const effort of ["minimal", "low", "medium", "high"] as const) {
+    for (const effort of ["low", "medium", "high"] as const) {
       expect(reasoningOptions(effort).providerOptions?.openai).toEqual({
         reasoningEffort: effort,
       });
     }
+  });
+
+  it("sends OpenAI low for minimal, which gpt-6 models do not accept", () => {
+    expect(reasoningOptions("minimal").providerOptions?.openai).toEqual({
+      reasoningEffort: "low",
+    });
   });
 
   it("translates effort into Google's thinking budget", () => {

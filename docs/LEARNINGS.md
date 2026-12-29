@@ -1403,3 +1403,18 @@ of red flags, mostly hedged, so it can't be a filter.
 
 **Rule.** Relative labels (tiers, percentiles) choose *order*; absolute measures decide *eligibility*.
 And before filtering on model prose, count how often the phrase actually appears.
+
+---
+
+## 2026-12-29 01:28 — Replacing a model is more than its name
+
+**Problem.** `gpt-5-mini` was shut down. Swapping only the id would have left resume steps sending
+`minimal` reasoning effort, which the gpt-6 models do not list as supported.
+
+**Root cause.** Accepted parameter values belong to the model, not the provider, and model ids live in
+several places: code defaults, workflow fallbacks, and Vercel/GitHub variables that override both.
+
+**Fix.** Mapped `minimal` to `low` for OpenAI inside `lib/llm`, added prices, and updated every default.
+
+**Rule.** When changing a model, check its supported reasoning efforts, its price entry, every slot
+that uses the old id, and the dashboard variables that override the code.

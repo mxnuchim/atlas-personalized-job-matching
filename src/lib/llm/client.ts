@@ -138,9 +138,11 @@ export function reasoningOptions(effort: GenerateStructuredOptions<unknown>["rea
   if (!effort) return {};
 
   const googleBudget = { minimal: 0, low: 1024, medium: 4096, high: 16_384 }[effort];
+  // The gpt-6 family does not accept "minimal"; "low" is the nearest level that still reasons.
+  const openaiEffort = effort === "minimal" ? "low" : effort;
   return {
     providerOptions: {
-      openai: { reasoningEffort: effort },
+      openai: { reasoningEffort: openaiEffort },
       google: { thinkingConfig: { thinkingBudget: googleBudget } },
     },
   };

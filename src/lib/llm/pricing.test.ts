@@ -11,6 +11,11 @@ describe("priceFor", () => {
     });
   });
 
+  it("prices the default OpenAI models, so run costs are never unknown", () => {
+    expect(priceFor("gpt-6-luna")).toEqual({ input: 0.1, output: 0.5, cachedInput: 0.01 });
+    expect(priceFor("gpt-6.1-terra")).toEqual({ input: 1, output: 5, cachedInput: 0.05 });
+  });
+
   it("returns null for a model that is not in the table", () => {
     expect(priceFor("some-model-we-have-not-priced")).toBeNull();
   });

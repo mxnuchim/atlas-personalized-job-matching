@@ -103,8 +103,8 @@ jobs:
           APP_URL: ${{ vars.APP_URL }}
           NOTIFY_EMAIL_FROM: ${{ vars.NOTIFY_EMAIL_FROM }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
-          MODEL_SCORING: ${{ vars.MODEL_SCORING || 'gpt-5-mini' }}
-          MODEL_DRAFTING: ${{ vars.MODEL_DRAFTING || 'gpt-5-mini' }}
+          MODEL_SCORING: ${{ vars.MODEL_SCORING || 'gpt-6-luna' }}
+          MODEL_DRAFTING: ${{ vars.MODEL_DRAFTING || 'gpt-6.1-terra' }}
           DAILY_QUEUE_SIZE: ${{ vars.DAILY_QUEUE_SIZE || '20' }}
           MAX_PER_COMPANY: ${{ vars.MAX_PER_COMPANY || '2' }}
           MAX_POSTING_AGE_DAYS: ${{ vars.MAX_POSTING_AGE_DAYS || '30' }}

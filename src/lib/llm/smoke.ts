@@ -24,7 +24,7 @@ const PROMPT = "Give me the capital of Japan.";
 const DEFAULT_MODEL: Record<string, string> = {
   google: "gemini-3.8-flash",
   groq: "qwen/qwen3.8-27b",
-  openai: "gpt-5-mini",
+  openai: "gpt-6-luna",
   anthropic: "claude-sonnet-5",
 };
 
