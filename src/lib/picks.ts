@@ -130,3 +130,36 @@ export function selectPicks<T extends PickCandidate>(
 
   return capPerCompany(distinct, size, maxPerCompany);
 }
+
+export type CurrentPick<T extends PickCandidate> = { pick: T; acted: boolean; closed: boolean };
+
+/**
+ * A later run on the same day: drop picks that went stale or closed before you got to them,
+ * then fill the empty slots from what has been scored since. Roles you acted on keep their
+ * slot, so finishing one never adds another. Returns the unacted list, best first.
+ */
+export function refreshPicks<T extends PickCandidate>(
+  current: CurrentPick<T>[],
+  candidates: T[],
+  size: number,
+  maxPerCompany: number,
+  now: Date = new Date(),
+): T[] {
+  const acted = current.filter((c) => c.acted).map((c) => c.pick);
+  const open = current
+    .filter((c) => !c.acted && !c.closed && !isStale(c.pick.postedAt, PICK_MAX_AGE_DAYS, now))
+    .map((c) => c.pick);
+  const kept = [...acted, ...open];
+  const ids = new Set(current.map((c) => c.pick.id));
+
+  const eligible = candidates.filter(
+    (c) => !ids.has(c.id) && !kept.some((k) => isNearDuplicate(k, c)),
+  );
+  // Kept roles go first so they count towards each employer's cap.
+  const ranked = selectPicks(eligible, eligible.length, eligible.length, now);
+  const added = capPerCompany([...kept, ...ranked], Infinity, maxPerCompany)
+    .filter((c) => !kept.includes(c))
+    .slice(0, Math.max(0, size - kept.length));
+
+  return [...open, ...added].sort((a, b) => pickScore(b, now) - pickScore(a, now));
+}

@@ -36,9 +36,9 @@ export async function fetchNowAction(): Promise<FetchResult> {
 
   try {
     const { ingest, scoring } = await runPipeline({
-      // Enough to refill the queue twice over, not the whole backlog: scoring runs at
+      // A fixed small batch, not the whole backlog: scoring runs at
       // about seven roles a minute and a button that takes an hour is not a button.
-      scoreLimit: env.DAILY_QUEUE_SIZE * 2,
+      scoreLimit: 40,
       // Drafting costs more per item than scoring, and the drawer can draft a single
       // role on demand — which is the only time it is actually wanted.
       draftLimit: 0,

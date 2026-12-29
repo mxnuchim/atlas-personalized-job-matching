@@ -3,17 +3,17 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { dailyPicks, jobs, matches, outreach } from "@/db/schema";
 import { env } from "@/lib/env";
-import { selectPicks } from "@/lib/picks";
+import { refreshPicks } from "@/lib/picks";
 import { queueDay } from "@/lib/schedule";
 
 import { toMatchRow, type MatchRow } from "./matches";
 
 /**
- * Today's fixed list (see `daily_picks`). Chosen once per queue day, then only read:
- * acting on a role is progress against the day's set, never a reason to load another.
+ * Today's fixed list (see `daily_picks`). Chosen once per queue day; a later
+ * pipeline run may fill empty slots, but acting on a role never loads another.
  * Which roles make it is `selectPicks` (lib/picks.ts): strong/possible only, gated on
- * role, seniority and location fit, posted within 30 days (or undated), ranked by a feasibility-weighted pick score, near-
- * duplicates collapsed, at most `MAX_PER_COMPANY` per employer.
+ * role, seniority and location fit, posted within 30 days (or undated), ranked by a
+ * feasibility-weighted pick score, near-duplicates collapsed, at most `MAX_PER_COMPANY` per employer.
  */
 
 /**
@@ -25,35 +25,51 @@ const LIST = "global";
 
 /** Not yet acted on: no outreach, or only a draft. Same rule the old queue used. */
 const unacted = or(isNull(outreach.id), eq(outreach.status, "drafted"));
+const acted = (status: string | null) => status !== null && status !== "drafted";
+
+/** The light columns ranking needs — never the full posting, for ~1,000 candidates. */
+const candidateColumns = {
+  id: matches.id,
+  company: jobs.company,
+  title: jobs.title,
+  location: jobs.location,
+  overall: matches.overall,
+  dimensions: matches.dimensions,
+  redFlags: matches.redFlags,
+  postedAt: jobs.postedAt,
+};
 
 /**
- * Make sure the day's picks exist — a no-op once they do. Called by the morning run (so
- * the email lists exactly what Today shows) and by the first view of the day (in case the
- * run hasn't happened). An advisory lock serialises the two, so a race can't pick twice.
+ * Make sure the day's picks exist. Called by the first view of the day, for which it is a
+ * no-op once they do, and by the pipeline run, which passes `refresh`: picks that are now
+ * too old or closed leave, and empty slots fill from what the run just scored (see
+ * `refreshPicks`). An advisory lock serialises the two, so a race can't pick twice.
  */
-export async function ensureDailyPicks(profileId: string, day: string): Promise<void> {
+export async function ensureDailyPicks(
+  profileId: string,
+  day: string,
+  { refresh = false }: { refresh?: boolean } = {},
+): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`daily:${profileId}:${day}`}))`);
 
-    const [existing] = await tx
-      .select({ matchId: dailyPicks.matchId })
+    const thisList = and(
+      eq(dailyPicks.profileId, profileId),
+      eq(dailyPicks.day, day),
+      eq(dailyPicks.lane, LIST),
+    );
+    const existing = await tx
+      .select({ pick: candidateColumns, status: outreach.status, closedAt: jobs.closedAt })
       .from(dailyPicks)
-      .where(and(eq(dailyPicks.profileId, profileId), eq(dailyPicks.day, day), eq(dailyPicks.lane, LIST)))
-      .limit(1);
-    if (existing) return;
+      .innerJoin(matches, eq(dailyPicks.matchId, matches.id))
+      .innerJoin(jobs, eq(matches.jobId, jobs.id))
+      .leftJoin(outreach, eq(outreach.matchId, matches.id))
+      .where(thisList)
+      .orderBy(asc(dailyPicks.position)); // ties keep their place across runs
+    if (existing.length > 0 && !refresh) return;
 
-    // Light rows only — the full posting is read for the ~20 picked, not ~1,000 candidates.
     const candidates = await tx
-      .select({
-        id: matches.id,
-        company: jobs.company,
-        title: jobs.title,
-        location: jobs.location,
-        overall: matches.overall,
-        dimensions: matches.dimensions,
-        redFlags: matches.redFlags,
-        postedAt: jobs.postedAt,
-      })
+      .select(candidateColumns)
       .from(matches)
       .innerJoin(jobs, eq(matches.jobId, jobs.id))
       .leftJoin(outreach, eq(outreach.matchId, matches.id))
@@ -65,9 +81,20 @@ export async function ensureDailyPicks(profileId: string, day: string): Promise<
           unacted,
         ),
       )
-      .orderBy(desc(matches.overall), desc(matches.scoredAt)); // stable input; selectPicks ranks
+      .orderBy(desc(matches.overall), desc(matches.scoredAt)); // stable input; ranking is in lib/picks
 
-    const picked = selectPicks(candidates, env.DAILY_QUEUE_SIZE, env.MAX_PER_COMPANY);
+    const current = existing.map((e) => ({
+      pick: e.pick,
+      acted: acted(e.status),
+      closed: e.closedAt !== null,
+    }));
+    const picked = refreshPicks(current, candidates, env.DAILY_QUEUE_SIZE, env.MAX_PER_COMPANY);
+
+    // Rewrite only the unacted rows; what you finished today stays as progress.
+    const replaced = current.filter((c) => !c.acted).map((c) => c.pick.id);
+    if (replaced.length > 0) {
+      await tx.delete(dailyPicks).where(and(thisList, inArray(dailyPicks.matchId, replaced)));
+    }
     if (picked.length === 0) return; // Nothing clears the bar — the next view tries again.
     await tx
       .insert(dailyPicks)
@@ -96,7 +123,6 @@ export async function readPicks(profileId: string, day: string): Promise<TodayVi
     .orderBy(asc(dailyPicks.position));
 
   const now = new Date();
-  const acted = (status: string | null) => status !== null && status !== "drafted";
   const done = rows.filter((r) => acted(r.status)).length;
   // A role that closed since the morning can't be applied to, so it leaves the set
   // rather than sitting there undoable.
@@ -113,7 +139,11 @@ export function currentQueueDay(): string {
 }
 
 /** Today's list, creating the day's picks first if they don't exist yet. */
-export async function todaysPicks(profileId: string, day: string = currentQueueDay()): Promise<TodayView> {
-  await ensureDailyPicks(profileId, day);
+export async function todaysPicks(
+  profileId: string,
+  day: string = currentQueueDay(),
+  options: { refresh?: boolean } = {},
+): Promise<TodayView> {
+  await ensureDailyPicks(profileId, day, options);
   return readPicks(profileId, day);
 }

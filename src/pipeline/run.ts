@@ -112,9 +112,9 @@ export async function runPipeline(
       if (!profile) continue;
       const owner = owners.find((o) => o.userId === entry.userId);
 
-      // The run sets the day's fixed picks from what it just scored, so the email lists
-      // exactly what Today will show — and Today never refills from here on.
-      const queue = (await todaysPicks(profile.id, currentQueueDay())).remaining;
+      // The run sets the day's picks from what it just scored, or tidies and tops up the
+      // set if one exists, so the email lists exactly what Today will show.
+      const queue = (await todaysPicks(profile.id, currentQueueDay(), { refresh: true })).remaining;
       const result = await notifyRun({
         to: owner?.email,
         newJobs: ingest.inserted,

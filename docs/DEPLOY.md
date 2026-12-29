@@ -91,7 +91,7 @@ Set these in **Settings → Environment Variables**:
 | `NOTIFY_EMAIL_TO` | your Atlas sign-in email | Runs score and email this account only |
 | `NOTIFY_EMAIL_FROM` | `Atlas <updates@yourdomain>` | domain must be verified in Resend |
 | `APP_TZ` | `UTC` | must match what the cron was generated for. **Not `TZ`** — hosts reserve that name |
-| `DAILY_QUEUE_SIZE` | `20` | 5–30 |
+| `DAILY_QUEUE_SIZE` | `50` | 5–50 |
 | `MAX_PER_COMPANY` | `4` | |
 | `MAX_POSTING_AGE_DAYS` | `30` | |
 | `SIGNUP_ALLOWED_EMAILS` | `you@x.com,her@y.com` | **Signups are closed while unset.** Only these addresses may register |
@@ -174,11 +174,10 @@ Infrastructure is free at this scale: Neon free (0.5 GB against ~55 MB), Vercel 
 Resend free (3,000/month against ~30), GitHub Actions free (2,000 min/month against
 ~360).
 
-**The one thing that is not covered:** the cron scores 50 a day, while 70–181 new
-postings clear the relevance gate daily. The unscored backlog therefore grows. That is
-deliberate — scoring is newest-first and the queue only needs 20 — but "everything
-scored" is not the steady state. Raising `SCORE_LIMIT` to match full inflow costs about
-$26/month.
+**The one thing that is not covered:** the cron scores up to 150 a day, while 70–181 new
+postings were clearing the relevance gate daily when last measured. On a heavy day the
+unscored backlog can still grow; scoring is newest-first, so the oldest wait. On
+`gpt-6-luna` a full 150 costs about 6 cents, measured 2026-12-29.
 
 ## Troubleshooting
 

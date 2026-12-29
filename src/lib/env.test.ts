@@ -27,7 +27,7 @@ describe("env", () => {
     // absent here. The blank case below covers its default.
     const env = await loadWith({});
     expect(env.LLM_MAX_CONCURRENCY).toBe(3);
-    expect(env.DAILY_QUEUE_SIZE).toBe(20);
+    expect(env.DAILY_QUEUE_SIZE).toBe(50);
     expect(env.MAX_PER_COMPANY).toBe(2);
   });
 
@@ -49,7 +49,7 @@ describe("env", () => {
     expect(env.LLM_MAX_CONCURRENCY).toBe(3);
     expect(env.LLM_REQUEST_TIMEOUT_MS).toBe(60_000);
     expect(env.LOGIN_MAX_ATTEMPTS).toBe(10);
-    expect(env.DAILY_QUEUE_SIZE).toBe(20);
+    expect(env.DAILY_QUEUE_SIZE).toBe(50);
   });
 
   it("treats a blank optional as unset rather than invalid", async () => {

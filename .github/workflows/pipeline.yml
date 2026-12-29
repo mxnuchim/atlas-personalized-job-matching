@@ -34,7 +34,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    # Generous: a full ingest plus 50 scorings is ~12 minutes, and a slow provider
+    # Generous: a full ingest plus 150 scorings is ~6 minutes, and a slow provider
     # should not lose the run. The concurrency group stops overlap either way.
     timeout-minutes: 45
 
@@ -105,7 +105,7 @@ jobs:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
           MODEL_SCORING: ${{ vars.MODEL_SCORING || 'gpt-6-luna' }}
           MODEL_DRAFTING: ${{ vars.MODEL_DRAFTING || 'gpt-6.1-terra' }}
-          DAILY_QUEUE_SIZE: ${{ vars.DAILY_QUEUE_SIZE || '20' }}
+          DAILY_QUEUE_SIZE: ${{ vars.DAILY_QUEUE_SIZE || '50' }}
           MAX_PER_COMPANY: ${{ vars.MAX_PER_COMPANY || '2' }}
           MAX_POSTING_AGE_DAYS: ${{ vars.MAX_POSTING_AGE_DAYS || '30' }}
           APP_TZ: ${{ vars.APP_TZ || 'UTC' }}

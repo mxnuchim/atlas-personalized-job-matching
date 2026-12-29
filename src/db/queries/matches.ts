@@ -52,7 +52,7 @@ export async function getUnscoredJobs(profileId: string, limit: number): Promise
       // to pull the posting, and ingest pulls in batches — 2,300 jobs share 83 distinct
       // values locally, and a first ingest gives every row the same instant. Sorting by
       // it therefore claimed "newest first" while actually returning an arbitrary slice,
-      // which matters because scoring only reaches 50 a day: the order decides what you
+      // which matters because scoring only reaches 150 a run: the order decides what you
       // ever see. `posted_at` is what the employer said, so it survives batching.
       //
       // Undated postings sort last rather than first: an unknown date is not evidence of

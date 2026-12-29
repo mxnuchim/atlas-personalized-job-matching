@@ -484,7 +484,7 @@ upload, ~0.2¢ per letter.
 
 ## 10f. Today: one fixed list
 
-Today is a list you can finish, not a feed: `DAILY_QUEUE_SIZE` (20) roles, chosen **once per
+Today is a list you can finish, not a feed: `DAILY_QUEUE_SIZE` (50) roles, chosen **once per
 queue day** and stored in `daily_picks`; acting on a role is progress against the set, never a
 trigger for the next.
 
@@ -535,3 +535,11 @@ Known inconsistencies. Fix when you're next in the file; don't add to them.
 Supersedes "scoring, drafting and the daily email are per user" for runs: with `NOTIFY_EMAIL_TO`
 set, the pipeline works only for that account (`limitToOwner`, lib/run-owner.ts). Data stays
 per user, and other accounts can still sign in and see what they already have.
+
+---
+
+## 2026-12-29 09:09 — Today: 50 roles, topped up by runs only
+
+Amends 10f. The list holds up to 50. A pipeline run later in the day drops unacted picks that are
+closed or older than 30 days and fills empty slots, then re-ranks what is left. Opening the page or
+acting on a role still never adds one, so the list can be finished.

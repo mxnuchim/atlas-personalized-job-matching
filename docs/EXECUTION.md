@@ -2435,3 +2435,22 @@ again, change `limitToOwner`'s use in `listProfileOwners`, since the variable is
 fallback for email.
 
 **Files.** `src/lib/run-owner{,.test}.ts`, `src/db/queries/profile.ts`, `src/lib/env.ts`, `.env.example`, docs
+
+---
+
+## 2026-12-29 09:09 — Today holds 50, runs tidy it, scoring cap 150
+
+**Context.** Today's list was picked before the 30-day limit, so old roles stayed on it. Oliver also
+wanted a longer list and a faster backlog.
+
+**Action.**
+- `refreshPicks` (lib/picks.ts): a pipeline run replaces unacted picks that are stale or closed and
+  fills empty slots. Acted roles keep their slot. Page views still only create a missing list.
+- `DAILY_QUEUE_SIZE` default 20 → 50, ceiling 30 → 50. Scoring default 50 → 150 per run.
+- The in-app inline fetch stays at 40 (it was twice the queue size), so it does not grow to 100.
+
+**Result.** See the tests in `picks.test.ts`. A `DAILY_QUEUE_SIZE` set in Vercel or GitHub overrides
+the new default.
+
+**Files.** `src/lib/{picks,env}{,.test}.ts`, `src/db/queries/{daily,matches}.ts`, `src/pipeline/run.ts`,
+`src/pipeline/scoring/score.ts`, `src/app/(app)/today/{page.tsx,actions.ts}`, workflow, `.env.example`, docs

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasHardNo, isNearDuplicate, isPickable, pickScore, selectPicks, type PickCandidate } from "./picks";
+import { hasHardNo, isNearDuplicate, isPickable, pickScore, refreshPicks, selectPicks, type PickCandidate } from "./picks";
 
 const NOW = new Date("2026-10-11T12:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
@@ -103,5 +103,33 @@ describe("selectPicks", () => {
       c({ company: "Monzo", title: "Platform Engineer", location: "Remote, UK", overall: 87 }),
     ];
     expect(selectPicks(pool, 10, 2, NOW).map((p) => p.company)).toEqual(["Moniepoint", "Monzo"]);
+  });
+});
+
+describe("refreshPicks", () => {
+  const row = (company: string, over: Partial<PickCandidate> = {}) => c({ company, postedAt: daysAgo(5), ...over });
+  const cur = (pick: PickCandidate, acted = false, closed = false) => ({ pick, acted, closed });
+  const names = (picks: PickCandidate[]) => picks.map((p) => p.company);
+
+  it("replaces unacted picks that are too old or closed", () => {
+    const current = [cur(row("Old", { postedAt: daysAgo(40) })), cur(row("Closed"), false, true), cur(row("Good"))];
+    expect(names(refreshPicks(current, [row("New", { overall: 80 })], 3, 2, NOW))).toEqual(["Good", "New"]);
+  });
+
+  it("does not refill a slot you finished", () => {
+    const current = [cur(row("Done"), true), cur(row("Good"))];
+    expect(names(refreshPicks(current, [row("New")], 2, 2, NOW))).toEqual(["Good"]);
+  });
+
+  it("counts kept and finished roles towards the employer cap, and skips near-duplicates", () => {
+    const current = [cur(row("Acme", { title: "Backend Engineer" }), true), cur(row("Acme", { title: "Data Analyst" }))];
+    const pool = [row("Acme", { title: "Product Designer" }), row("Acme", { title: "Senior Backend Engineer" }), row("Beta")];
+    expect(names(refreshPicks(current, pool, 10, 2, NOW))).toEqual(["Acme", "Beta"]);
+  });
+
+  it("ranks the result best first, and picks a fresh day like selectPicks", () => {
+    const pool = [row("Low", { overall: 80 }), row("High", { overall: 95 })];
+    expect(names(refreshPicks([], pool, 10, 2, NOW))).toEqual(["High", "Low"]);
+    expect(names(refreshPicks([cur(pool[0])], [pool[1]], 10, 2, NOW))).toEqual(["High", "Low"]);
   });
 });

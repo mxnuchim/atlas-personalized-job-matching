@@ -20,7 +20,7 @@ import { buildJobContext, buildSystemPrompt } from "./prompt";
 import { assessmentToMatch, buildAssessmentSchema } from "./schema";
 
 /** Safety cap so an unattended run can't score an unbounded number of jobs. */
-const DEFAULT_LIMIT = 50;
+const DEFAULT_LIMIT = 150;
 
 export type ScoreSummary = {
   scored: number;

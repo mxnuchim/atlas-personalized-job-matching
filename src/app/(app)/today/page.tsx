@@ -24,7 +24,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /**
- * Today: one fixed list, chosen once each morning. It never refills; finishing a role is
+ * Today: one fixed list, chosen once each morning. Only a later pipeline run
+ * can fill empty slots; finishing a role is
  * progress, and when the list is done it says so until the next run brings a new set
  * (see `daily_picks`).
  */
@@ -49,7 +50,7 @@ export default async function TodayPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Today" description="Today's picks — a fixed set, the best you have. No refills." />
+      <PageHeader title="Today" description="Today's picks — the best you have. Finishing one never adds another." />
 
       {/* Before the numbers, not after: a caveat that arrives below the figures it
           qualifies has already been missed. */}
